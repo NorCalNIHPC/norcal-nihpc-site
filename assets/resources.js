@@ -122,8 +122,33 @@ const OPPORTUNITY_FORM_URL = "https://forms.gle/UxbDgCKeSvkTMb636";
     [["resHigh","high"],["resPremed","premed"],["resMed","med"]].forEach(([id,key])=>{
       const el=document.getElementById(id); if(!el) return;
       const mine=rows.filter(r=>r.audience.includes(key));
-      if(mine.length) el.innerHTML=mine.map(card).join("");
+      if(!mine.length) return;
+      el.innerHTML=mine.map(card).join("");
+      addCategoryFilter(el,mine,AUD_LABEL[key]);
     });
+  }
+
+  // Category filter buttons above a section's grid, built from the categories its resources use.
+  // Only shown when the section has at least two different categories.
+  function addCategoryFilter(el,mine,label){
+    const cats=[];
+    mine.forEach(r=>{const c=(r.category||"").trim(); if(c && !cats.some(x=>x.toLowerCase()===c.toLowerCase())) cats.push(c);});
+    if(cats.length<2) return;
+    cats.sort((a,b)=>a.localeCompare(b));
+    const bar=document.createElement("div");
+    bar.className="filter-row res-filter";
+    bar.setAttribute("role","group");
+    bar.setAttribute("aria-label",`Filter ${label} resources by topic`);
+    bar.innerHTML=[["all","All"],...cats.map(c=>[c.toLowerCase(),c])]
+      .map(([v,t])=>`<button type="button" class="filter-pill" data-filter="${esc(v)}" aria-pressed="${v==="all"}">${esc(t)}</button>`).join("");
+    el.parentNode.insertBefore(bar,el);
+    const pills=[...bar.querySelectorAll(".filter-pill")];
+    const show=f=>{
+      pills.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.filter===f)));
+      const m=mine.filter(r=>f==="all"||(r.category||"").trim().toLowerCase()===f);
+      el.innerHTML=m.map(card).join("");
+    };
+    pills.forEach(b=>b.onclick=()=>show(b.dataset.filter));
   }
   document.addEventListener("DOMContentLoaded",init);
 })();
